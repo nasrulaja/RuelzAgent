@@ -1,0 +1,27 @@
+# Build output
+ai-agent-app/build/
+
+# Keystore & signing key — JANGAN pernah di-commit
+*.jks
+*.keystore
+*.p12
+
+# Secrets / environment
+.env
+*.env
+secrets.json
+
+# Paket module. Secara default tidak di-commit, KECUALI yang di-allowlist
+# di bawah (dipush bersama repo).
+*.zip
+!RuelzAgent_v1.8.0.zip
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
