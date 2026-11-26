@@ -1,12 +1,35 @@
 $ErrorActionPreference = "Stop"
-$root = "D:\RuelzFile\AI-Agent\ai-agent-app"
-$tmp  = "C:\Users\ADMINI~1\AppData\Local\Temp\opencode"
-$bt   = "$tmp\sdk\android-14"
-$aj   = "$tmp\sdk\android-34\android.jar"
-$jd   = "$tmp\jdk\jdk-17.0.20.1+1"
-$java = "$jd\bin\java.exe"; $javac = "$jd\bin\javac.exe"; $keytool = "$jd\bin\keytool.exe"
+
+# --- Lokasi script & output ---
+$root = $PSScriptRoot
+
+# --- Android SDK (build-tools) ---
+$sdk = $env:ANDROID_HOME
+if (-not $sdk -or -not (Test-Path $sdk)) { $sdk = $env:ANDROID_SDK_ROOT }
+if (-not $sdk -or -not (Test-Path $sdk)) { $sdk = Join-Path $env:LOCALAPPDATA "Android\Sdk" }
+if (-not (Test-Path $sdk)) { throw "Android SDK tidak ditemukan. Set ANDROID_HOME." }
+
+$bt = Get-ChildItem (Join-Path $sdk "build-tools") -Directory -ErrorAction SilentlyContinue |
+      Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+if (-not $bt) { throw "build-tools tidak ditemukan di $sdk" }
+$bt = $bt.FullName
+
+$aj = Join-Path $sdk "platforms\android-34\android.jar"
+if (-not (Test-Path $aj)) { throw "android.jar (android-34) tidak ditemukan di $sdk" }
+
+# --- JDK ---
+$jd = $env:JAVA_HOME
+if (-not $jd -or -not (Test-Path (Join-Path $jd "bin\javac.exe"))) {
+    $jd = (Get-ChildItem "C:\Program Files\Java" -Directory -ErrorAction SilentlyContinue |
+           Where-Object { Test-Path (Join-Path $_.FullName "bin\javac.exe") } |
+           Sort-Object Name -Descending | Select-Object -First 1).FullName
+}
+if (-not $jd) { throw "JDK tidak ditemukan. Set JAVA_HOME." }
+$java = Join-Path $jd "bin\java.exe"; $javac = Join-Path $jd "bin\javac.exe"; $keytool = Join-Path $jd "bin\keytool.exe"
 
 Push-Location $root
+try {
+    New-Item -ItemType Directory -Force build | Out-Null
 
 "== aapt2 compile =="
 & "$bt\aapt2.exe" compile --dir res -o build\res.zip
@@ -55,4 +78,6 @@ if ($LASTEXITCODE -ne 0) { throw "apksigner" }
 if ($LASTEXITCODE -ne 0) { throw "apksigner verify" }
 
 "APK OK: $root\build\aiagent-app.apk (" + [math]::Round((Get-Item "$root\build\aiagent-app.apk").Length/1KB,1) + " KB)"
-Pop-Location
+} finally {
+    Pop-Location
+}
